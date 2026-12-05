@@ -1,0 +1,30 @@
+name: CI
+
+# Gitea Actions (runner Windows "vip-windows"). Compila a solution (lib + demo) em Release e gera o .nupkg
+# apenas para validar o nuspec. NADA é publicado aqui.
+# A publicação no nuget.org é feita no mirror GitHub (.github/workflows/nuget.yml), pois o Trusted Publishing
+# do nuget.org não aceita Gitea. O Gitea ignora .github/workflows.
+# Sem notificação Discord/SMTP: não há secrets para isso neste repositório.
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - docs/**
+      - "**/*.md"
+      - .claude/**
+      - assets/**
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: vip-windows
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Build e pacote
+        shell: powershell
+        run: .\.gitea\scripts\build.ps1 -PackageDir "${{ runner.temp }}\vip-notification"

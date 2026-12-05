@@ -1,0 +1,100 @@
+name: Publish NuGet.org
+
+# Publicação do pacote Vip.Notification no nuget.org via Trusted Publishing (OIDC), sem API key.
+# Roda SOMENTE no mirror GitHub (leandrovip/Vip.Notification): o Trusted Publishing do nuget.org não aceita Gitea.
+# O repositório de origem é o Gitea; o CI fica em .gitea/workflows/ci.yml (o Gitea ignora .github/workflows).
+# O csproj é legado (não SDK-style): usa msbuild + nuget pack com nuspec em vez de dotnet build/pack.
+#
+# Pré-requisitos:
+#   - nuget.org → Trusted Publishing: política com Owner "leandrovip", Repository "Vip.Notification", Workflow File "nuget.yml".
+#   - GitHub → Settings → Secrets: NUGET_USER = nome do perfil no nuget.org (não o e-mail).
+#   - workflow_dispatch só aparece/roda quando este arquivo existe na branch padrão (master) do GitHub.
+#
+# Versão: 2.0.<run_number> (+ sufixo opcional, ex.: -beta). A versão é aplicada no AssemblyInfo.cs e no pacote
+# só no workspace do runner; não altere a versão manualmente para publicar.
+
+on:
+  workflow_dispatch:
+    inputs:
+      typeBuild:
+        description: "É beta? (digite -beta)"
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy-package:
+    # Garante que não rode em forks.
+    if: github.repository == 'leandrovip/Vip.Notification'
+    # Windows: WinForms/.NET Framework 4.8 exige Windows/MSBuild.
+    runs-on: windows-latest
+
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Definir versão"
+        id: envs
+        run: |
+          "VERSION_PROJECT=2.0.${{ github.run_number }}" >> $env:GITHUB_OUTPUT
+          "VERSION_PACKAGE=2.0.${{ github.run_number }}${{ github.event.inputs.typeBuild }}" >> $env:GITHUB_OUTPUT
+
+      - name: "Exibir versão"
+        run: |
+          echo "Version: ${{ steps.envs.outputs.VERSION_PROJECT }}"
+          echo "Package: ${{ steps.envs.outputs.VERSION_PACKAGE }}"
+
+      - name: "Setup MSBuild"
+        uses: microsoft/setup-msbuild@v2
+
+      - name: "Setup NuGet"
+        uses: NuGet/setup-nuget@v2
+
+      - name: "Aplicar versão no AssemblyInfo"
+        run: |
+          $versao = "${{ steps.envs.outputs.VERSION_PROJECT }}"
+          $assemblyInfo = "source/Vip.Notification/Properties/AssemblyInfo.cs"
+          $conteudo = Get-Content -LiteralPath $assemblyInfo -Raw -Encoding UTF8
+          $conteudo = $conteudo -replace 'AssemblyVersion\("[^"]*"\)', "AssemblyVersion(`"$versao`")"
+          $conteudo = $conteudo -replace 'AssemblyFileVersion\("[^"]*"\)', "AssemblyFileVersion(`"$versao`")"
+          Set-Content -LiteralPath $assemblyInfo -Value $conteudo -NoNewline -Encoding UTF8
+
+      - name: "Build"
+        run: |
+          msbuild source/Vip.Notification.sln /nologo /nr:false /m /v:minimal /p:Configuration=Release "/p:Platform=Any CPU"
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild falhou (código $LASTEXITCODE)" }
+
+      - name: "Conferir versão da DLL"
+        run: |
+          $esperada = "${{ steps.envs.outputs.VERSION_PROJECT }}"
+          $dll = "source/Vip.Notification/bin/Release/Vip.Notification.dll"
+          $atual = (Get-Item -LiteralPath $dll).VersionInfo.FileVersion
+          if ($atual -ne $esperada) { throw "FileVersion da DLL ($atual) difere da versão esperada ($esperada)" }
+
+      - name: "Pack"
+        run: |
+          nuget pack nuget/Vip.Notification.nuspec -Version ${{ steps.envs.outputs.VERSION_PACKAGE }} -OutputDirectory "$env:GITHUB_WORKSPACE/artifacts" -NonInteractive
+          if ($LASTEXITCODE -ne 0) { throw "nuget pack falhou (código $LASTEXITCODE)" }
+          Get-ChildItem "$env:GITHUB_WORKSPACE/artifacts" | Format-Table Name, Length
+
+      - name: "Login no nuget.org (Trusted Publishing)"
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: "Publish"
+        # Caminho completo de cada pacote: o curinga "artifacts/*.nupkg" não é resolvido pelo dotnet nuget push no Windows.
+        run: |
+          $pacotes = Get-ChildItem "$env:GITHUB_WORKSPACE/artifacts" -Filter *.nupkg
+          if (-not $pacotes) { throw "Nenhum .nupkg encontrado em artifacts/ (verifique o passo Pack)." }
+          foreach ($pacote in $pacotes) {
+            dotnet nuget push $pacote.FullName --source https://api.nuget.org/v3/index.json --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao publicar $($pacote.Name)." }
+          }
