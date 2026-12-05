@@ -48,7 +48,8 @@ Decidido em 05/12/2026:
 - As versões passam a ser 2.0.x. Inicialmente seriam 1.1.x, mas o *major* subiu com a troca de `ShowSucess` por `ShowSuccess` (breaking change aceito; TD-13).
 - CI no Gitea e publicação no GitHub via Trusted Publishing, no padrão dos outros projetos.
 - Com 9 alertas na tela, o próximo fecha o mais antigo (TD-05).
-- As correções não-breaking (TD-05 a TD-10, TD-14 e TD-15) foram aplicadas.
+- As correções não-breaking (TD-05 a TD-10, TD-14 e TD-15) foram aplicadas e validadas manualmente pela demo.
+- O CI do Gitea e a publicação no nuget.org rodaram com sucesso. A versão 2.0 foi publicada.
 
 Ainda em aberto:
 - Motivo de `Alert` ter deixado de ser `static` no commit `a5e2f94`. Não bloqueia nada; o comportamento atual é mantido.

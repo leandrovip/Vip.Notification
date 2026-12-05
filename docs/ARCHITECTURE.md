@@ -68,7 +68,7 @@ Propriedades do form (designer): sem borda, `ShowInTaskbar = false`, `DoubleBuff
 - **Ao aparecer:** `ShowWithoutActivation => true`, somado a `CreateParams`, que acrescenta `WS_EX_TOPMOST | WS_EX_NOACTIVATE`.
 - **Ao ser clicado:** `WndProc` responde `WM_MOUSEACTIVATE` com `MA_NOACTIVATE`. O clique continua chegando aos handlers.
 - **Por que não `TopMost = true`:** a propriedade ativa a janela mesmo com `ShowWithoutActivation`. Ativo, o toast virava dono de `MessageBox`/`ShowDialog` sem owner, que fechavam junto com ele.
-- **Efeito colateral:** a propriedade `frmAlert.TopMost` retorna `false`, embora a janela seja *topmost*. **[Comprovado no código; efeito em execução: Inferido]**
+- **Efeito colateral:** a propriedade `frmAlert.TopMost` retorna `false`, embora a janela seja *topmost*. **[Comprovado no código e validado em execução em 05/12/2026]**
 
 **Imagens:** em `OnFormClosed`, o form descarta os bitmaps que criou a partir de `Properties.Resources`. A imagem passada pelo chamador em `ShowCustom` **não** é descartada. **[Comprovado]**
 
@@ -120,7 +120,7 @@ Alert.ShowXxx(message[, interval])
 ### 4.2 Empilhamento
 
 - Até **9** toasts simultâneos, identificados pelo `Name` (`alert1` = mais baixo). Um slot liberado é reutilizado pelo próximo alerta. **[Comprovado]**
-- Com os 9 slots ocupados, o próximo alerta fecha **imediatamente, sem animação**, o `frmAlert` mais antigo e ocupa o slot dele. "Mais antigo" é o primeiro `frmAlert` em `Application.OpenForms`, que mantém a ordem de abertura. **[Comprovado no código; ordem de `OpenForms`: Inferido]**
+- Com os 9 slots ocupados, o próximo alerta fecha **imediatamente, sem animação**, o `frmAlert` mais antigo e ocupa o slot dele. "Mais antigo" é o primeiro `frmAlert` em `Application.OpenForms`, que mantém a ordem de abertura. **[Comprovado no código e validado em execução em 05/12/2026]**
 - A posição usa `Screen.PrimaryScreen.WorkingArea.Right/Bottom`, então respeita a barra de tarefas em qualquer borda. Fica **sempre no monitor principal**; multimonitor não será implementado por enquanto (decisão de 05/12/2026). **[Comprovado]**
 - Um form do aplicativo chamado `alert1`…`alert9` apenas ocupa aquele slot; não há mais cast. **[Comprovado]**
 

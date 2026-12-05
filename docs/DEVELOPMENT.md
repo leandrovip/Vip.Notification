@@ -7,7 +7,7 @@
 - Windows (WinForms / .NET Framework).
 - Visual Studio ou MSBuild com suporte a projetos .NET Framework (a solution foi criada no VS 2019 / v16). **[Comprovado]**
 - **Pacote de referência (targeting pack) do .NET Framework 4.8**, usado pela biblioteca e pela demo. **[Comprovado]**
-- `nuget.exe` para empacotar (`nuget pack`). **[Inferido]**
+- `nuget.exe` para empacotar localmente (`nuget pack`). No CI e na publicação, ele é fornecido pelo runner. **[Comprovado]**
 
 > Até a versão 1.0.4 a biblioteca mirava o .NET Framework 4.5. Em 05/12/2026 ela passou para **4.8**, porque o targeting pack do 4.5 não está disponível no VS 18 (o erro era `MSB3644`). O build em Release com VS 18 / MSBuild 18 foi executado e passou sem erros. **[Comprovado]**
 
@@ -46,6 +46,8 @@ Não há testes automatizados. O CI do Gitea (§5) só garante que o código com
 8. `Alert.ShowXxx` chamado de uma thread de segundo plano (por exemplo, `Task.Run`) com um form do aplicativo aberto mostra o toast normalmente.
 
 ## 5. CI, versionamento e publicação no NuGet
+
+Em 05/12/2026 os dois fluxos rodaram com sucesso: o CI no Gitea e a publicação no nuget.org pelo mirror do GitHub. **[Comprovado]**
 
 Segue o padrão dos outros projetos da empresa: o **Gitea** é a origem e roda o CI, e o **GitHub** (mirror `leandrovip/Vip.Notification`) publica no nuget.org via *Trusted Publishing*. O nuget.org não aceita Gitea como origem confiável, e o Gitea ignora `.github/workflows`.
 

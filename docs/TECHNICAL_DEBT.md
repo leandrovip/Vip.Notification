@@ -3,7 +3,7 @@
 Registro iniciado na análise da Fase 0 (05/12/2026). Cada item descreve o problema, o impacto e uma possível abordagem. Qualquer correção precisa respeitar o contrato público descrito em `ARCHITECTURE.md` §5.
 
 **Situação em 05/12/2026:**
-- **Resolvidos (versão 2.0.x):** TD-01, TD-02 (parcial), TD-05, TD-06 (parcial), TD-07, TD-08, TD-09, TD-10, TD-13 (parcial), TD-14 e TD-15. Todos compilam; o comportamento visual ainda **não foi verificado em execução** (checklist em `DEVELOPMENT.md` §4).
+- **Resolvidos (versão 2.0.x):** TD-01, TD-02 (parcial), TD-05, TD-06 (parcial), TD-07, TD-08, TD-09, TD-10, TD-13 (parcial), TD-14 e TD-15. Todos compilam e foram **validados manualmente pela demo em 05/12/2026** (checklist em `DEVELOPMENT.md` §4). A versão foi publicada no nuget.org pelo workflow do GitHub.
 - **Em aberto:** TD-03, TD-04, TD-11 e TD-12.
 
 Severidade: **Alta** (quebra uso real ou bloqueia trabalho) · **Média** (comportamento incorreto em cenários plausíveis) · **Baixa** (qualidade/manutenção).
@@ -97,7 +97,7 @@ Severidade: **Alta** (quebra uso real ou bloqueia trabalho) · **Média** (compo
 ## Correções vindas de projetos consumidores
 
 ### TD-15 — Toast é ativado ao aparecer ou ao ser clicado (Alta) — *proposta de um projeto consumidor (PDV)* — **APLICADO em 05/12/2026**, como descrito abaixo
-- **Problema:** `TopMost = true` (`frmAlert.Designer.cs:98`) faz o WinForms ativar a janela ao exibi-la, mesmo com `ShowWithoutActivation => true` (`frmAlert.cs:16`). Clicar no toast também o ativa. **[Inferido: comportamento conhecido do WinForms, relatado pelo projeto consumidor; não reproduzido aqui]**
+- **Problema:** `TopMost = true` (`frmAlert.Designer.cs:98`) faz o WinForms ativar a janela ao exibi-la, mesmo com `ShowWithoutActivation => true` (`frmAlert.cs:16`). Clicar no toast também o ativa. **[Relatado pelo projeto consumidor. A correção abaixo foi validada em execução em 05/12/2026]**
 - **Impacto:**
   - O campo focado no aplicativo perde o foco quando o toast aparece ou é clicado.
   - Enquanto o toast está ativo, ele vira o dono de janelas abertas sem dono explícito (`MessageBox.Show(texto)`, `ShowDialog()` sem owner). Essas janelas **fecham junto** quando o toast some pelo tempo.
