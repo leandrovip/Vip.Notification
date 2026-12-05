@@ -25,7 +25,7 @@ namespace Vip.Notification.Demo
 
         private void btnSucess_Click(object sender, EventArgs e)
         {
-            Alert.ShowSucess("Registro salvo com sucesso!");
+            Alert.ShowSuccess("Registro salvo com sucesso!");
             
         }
 

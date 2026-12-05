@@ -1,4 +1,7 @@
-﻿using System.Drawing;
+﻿using System;
+using System.Drawing;
+using System.Linq;
+using System.Windows.Forms;
 
 namespace Vip.Notification
 {
@@ -10,17 +13,16 @@ namespace Vip.Notification
 
         #endregion
 
-        #region Sucess
+        #region Success
 
-        public static void ShowSucess(string message)
+        public static void ShowSuccess(string message)
         {
-            ShowSucess(message, IntervalDefault);
+            ShowSuccess(message, IntervalDefault);
         }
 
-        public static void ShowSucess(string message, int interval)
+        public static void ShowSuccess(string message, int interval)
         {
-            var frm = new frmAlert();
-            frm.ShowAlert(message, AlertType.Sucess, interval);
+            Show(message, AlertType.Sucess, interval);
         }
 
         #endregion
@@ -34,8 +36,7 @@ namespace Vip.Notification
 
         public static void ShowInformation(string message, int interval)
         {
-            var frm = new frmAlert();
-            frm.ShowAlert(message, AlertType.Information, interval);
+            Show(message, AlertType.Information, interval);
         }
 
         #endregion
@@ -49,8 +50,7 @@ namespace Vip.Notification
 
         public static void ShowWarning(string message, int interval)
         {
-            var frm = new frmAlert();
-            frm.ShowAlert(message, AlertType.Warning, interval);
+            Show(message, AlertType.Warning, interval);
         }
 
         #endregion
@@ -64,8 +64,7 @@ namespace Vip.Notification
 
         public static void ShowError(string message, int interval)
         {
-            var frm = new frmAlert();
-            frm.ShowAlert(message, AlertType.Error, interval);
+            Show(message, AlertType.Error, interval);
         }
 
         #endregion
@@ -79,8 +78,29 @@ namespace Vip.Notification
 
         public static void ShowCustom(string message, int interval, Image image = null, Color color = default)
         {
+            Show(message, AlertType.Custom, interval, image, color == default ? Color.FromArgb(83, 92, 104) : color);
+        }
+
+        #endregion
+
+        #region Methods
+
+        private static void Show(string message, AlertType alertType, int interval, Image image = null, Color color = default)
+        {
+            if (interval <= 0) interval = IntervalDefault;
+
+            // Marshal to the UI thread when called from another thread.
+            var uiForm = Application.OpenForms.Cast<Form>()
+                .FirstOrDefault(f => !(f is frmAlert) && f.IsHandleCreated && !f.IsDisposed);
+
+            if (uiForm != null && uiForm.InvokeRequired)
+            {
+                uiForm.BeginInvoke(new Action(() => Show(message, alertType, interval, image, color)));
+                return;
+            }
+
             var frm = new frmAlert();
-            frm.ShowAlert(message, AlertType.Custom, interval, image, color == default ? Color.FromArgb(83, 92, 104) : color);
+            frm.ShowAlert(message, alertType, interval, image, color);
         }
 
         #endregion

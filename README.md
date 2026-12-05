@@ -22,7 +22,9 @@
 # Get Started
 
 ## Requisites
-- .NetFramework 4.5+
+- .NetFramework 4.8+ (package versions up to 1.0.4 support .NetFramework 4.5+)
+
+> **Upgrading from 1.0.x to 2.0:** `Alert.ShowSucess` was renamed to `Alert.ShowSuccess`.
 
 ## Step 0: Install via NuGet and declare using
 
@@ -36,11 +38,11 @@ using Vip.Notification;
 
 ## Step 1: Call method Alert
 ```csharp
-// Sucess
-Alert.ShowSucess("My message sucess here");
+// Success
+Alert.ShowSuccess("My message success here");
 
-// Sucess with interval shown
-Alert.ShowSucess("My message sucess here", 2000);
+// Success with interval shown
+Alert.ShowSuccess("My message success here", 2000);
 
 // Information
 Alert.ShowInformation("My message information here");
@@ -62,6 +64,16 @@ Alert.ShowCustom("My custom message here", Image, Color.Blue);
 // Custom with interval shown
 Alert.ShowCustom("My custom message here", 2000, Image, Color.Blue);
 ```
+
+## Remarks
+- Default display interval is 1850 ms.
+- Default display interval is also used when `interval` is zero or negative.
+- `Alert` methods called from a background thread are dispatched to the UI thread of an open form of your application.
+- Alerts appear at the bottom-right corner of the primary screen and stack upwards. Up to 9 are shown at the same time; a new alert closes the oldest one.
+- Clicking anywhere on an alert closes it. Alerts stay on top but never take focus from the active window, neither when shown nor when clicked.
+
+## Development
+Technical documentation for contributors is available in [docs/](docs/) (architecture, build, conventions and technical debt).
 
 License - MIT
 

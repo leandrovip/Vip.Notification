@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using Vip.Notification.Properties;
 
@@ -13,7 +14,25 @@ namespace Vip.Notification
         private int _interval;
         private int positionX;
         private int positionY;
+        private bool _ownsLogoImage;
         protected override bool ShowWithoutActivation => true;
+
+        private const int WS_EX_TOPMOST = 0x00000008;
+        private const int WS_EX_NOACTIVATE = 0x08000000;
+        private const int WM_MOUSEACTIVATE = 0x0021;
+        private const int MA_NOACTIVATE = 3;
+
+        // TopMost activates the window even with ShowWithoutActivation. While active, the alert becomes the owner
+        // of ownerless windows (MessageBox, ShowDialog), which then close together when the alert times out.
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var createParams = base.CreateParams;
+                createParams.ExStyle |= WS_EX_TOPMOST | WS_EX_NOACTIVATE;
+                return createParams;
+            }
+        }
 
         #endregion
 
@@ -27,6 +46,31 @@ namespace Vip.Notification
         #endregion
 
         #region Events
+
+        protected override void WndProc(ref Message m)
+        {
+            // The click is still delivered (and closes the alert), but does not activate the window.
+            if (m.Msg == WM_MOUSEACTIVATE)
+            {
+                m.Result = (IntPtr) MA_NOACTIVATE;
+                return;
+            }
+
+            base.WndProc(ref m);
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            // Each Resources access creates a new Bitmap and PictureBox does not dispose its Image.
+            // A custom image supplied by the caller belongs to the caller and must not be disposed.
+            ptbClose.Image?.Dispose();
+            ptbClose.Image = null;
+
+            if (_ownsLogoImage) ptbLogo.Image?.Dispose();
+            ptbLogo.Image = null;
+
+            base.OnFormClosed(e);
+        }
 
         private void CloseAlert_Click(object sender, EventArgs e)
         {
@@ -43,7 +87,7 @@ namespace Vip.Notification
                     Opacity += 0.1;
 
                     if (positionX < Location.X) Left--;
-                    else if (Opacity == 1.0) _action = AlertAction.Wait;
+                    else if (Opacity >= 1.0) _action = AlertAction.Wait;
 
                     break;
                 case AlertAction.Wait:
@@ -54,7 +98,7 @@ namespace Vip.Notification
                     timer.Interval = 1;
                     Opacity -= 0.1;
                     Left -= 3;
-                    if (Opacity == 0.0) Close();
+                    if (Opacity <= 0.0) Close();
                     break;
             }
         }
@@ -68,22 +112,15 @@ namespace Vip.Notification
             Opacity = 0.0;
             StartPosition = FormStartPosition.Manual;
 
-            for (int i = 1; i < 10; i++)
+            if (!SetPosition())
             {
-                var formName = "alert" + i;
-                var frm = (frmAlert) Application.OpenForms[formName];
-
-                if (frm == null)
-                {
-                    Name = formName;
-                    positionX = Screen.PrimaryScreen.WorkingArea.Width - Width + 15;
-                    positionY = Screen.PrimaryScreen.WorkingArea.Height - Height * i - 5 * i;
-                    Location = new Point(positionX, positionY);
-                    break;
-                }
+                CloseOldestAlert();
+                SetPosition();
             }
 
-            positionX = Screen.PrimaryScreen.WorkingArea.Width - Width - 5;
+            // Dispose the default image set by the designer (it is owned by this form).
+            ptbLogo.Image?.Dispose();
+            _ownsLogoImage = !(alertType == AlertType.Custom && image != null);
 
             switch (alertType)
             {
@@ -116,6 +153,37 @@ namespace Vip.Notification
             timer.Start();
 
             Show();
+        }
+
+        private bool SetPosition()
+        {
+            var workingArea = Screen.PrimaryScreen.WorkingArea;
+            var found = false;
+
+            for (int i = 1; i < 10; i++)
+            {
+                var formName = "alert" + i;
+
+                if (Application.OpenForms[formName] == null)
+                {
+                    Name = formName;
+                    positionX = workingArea.Right - Width + 15;
+                    positionY = workingArea.Bottom - Height * i - 5 * i;
+                    Location = new Point(positionX, positionY);
+                    found = true;
+                    break;
+                }
+            }
+
+            positionX = workingArea.Right - Width - 5;
+            return found;
+        }
+
+        private void CloseOldestAlert()
+        {
+            // Materialize the form before closing it: Close() modifies Application.OpenForms.
+            var oldest = Application.OpenForms.OfType<frmAlert>().FirstOrDefault(f => f != this);
+            oldest?.Close();
         }
 
         #endregion
